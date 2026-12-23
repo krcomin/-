@@ -1,0 +1,2606 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="커피주문">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>커피 메뉴 주문</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #000000;
+    --on-key: #FFFFFF;
+    --red: #C1342B;
+    --on-red: #FFFFFF;
+    --green: #1B7A43;
+    --amber: #8A5A00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .07);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --red: #FF8A80;
+      --on-red: #1A0F0E;
+      --green: #6FD69B;
+      --amber: #F2C14E;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+    font-size: 17px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, p { margin: 0; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; -webkit-appearance: none; appearance: none; }
+  button:disabled { cursor: default; }
+  .glyph { width: 20px; height: 20px; flex: none; display: inline-block; vertical-align: middle; }
+
+  .app {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: calc(14px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 700px) {
+    .app { padding-left: 24px; padding-right: 24px; }
+  }
+
+  /* Header */
+  .hero { display: flex; align-items: center; gap: 12px; padding: 4px 2px 14px; }
+  .hero-pic { width: 40px; height: 40px; object-fit: cover; flex: none; border-radius: 11px; }
+  .hero-text { min-width: 0; }
+  .hero-text h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+  .hero-text p { margin-top: 3px; font-size: 15px; color: var(--quiet); }
+
+  /* Segmented tabs */
+  .seg-wrap {
+    position: sticky; top: 0; z-index: 20;
+    margin: 0 -16px; padding: 8px 16px 10px;
+    background: var(--ground);
+  }
+  @media (min-width: 700px) {
+    .seg-wrap { margin: 0 -24px; padding-left: 24px; padding-right: 24px; }
+  }
+  .seg {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+    padding: 4px; border-radius: 999px; background: var(--card);
+  }
+  .seg-btn {
+    min-height: 44px; padding: 0 6px; border: 0; border-radius: 999px;
+    background: transparent; color: var(--quiet);
+    font-size: 16px; font-weight: 600; white-space: nowrap;
+    transition: transform 120ms ease-out;
+  }
+  .seg-btn:active { transform: scale(.97); }
+  .seg-btn[aria-selected="true"] { background: var(--key); color: var(--on-key); font-weight: 700; }
+  .seg-btn:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+
+  /* Panels and cards */
+  .panel { display: flex; flex-direction: column; gap: 12px; padding-top: 2px; }
+  .card {
+    display: flex; flex-direction: column; gap: 14px;
+    background: var(--card); border-radius: 20px; padding: 16px;
+    scroll-margin-top: 82px;
+  }
+  .card h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .caption { font-size: 15px; color: var(--quiet); }
+  .label { font-size: 15px; font-weight: 600; color: var(--quiet); }
+  .label-sub { font-size: 15px; font-weight: 600; color: var(--text); text-align: right; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .field { display: flex; flex-direction: column; gap: 7px; }
+  .field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .opt { font-weight: 400; }
+
+  input[type="text"], input[type="search"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; min-height: 52px; padding: 0 14px;
+    border: 0; border-radius: 12px; background: var(--fill); color: var(--text);
+    font-size: 18px; line-height: 1.3; outline: none;
+  }
+  input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+  input::placeholder { color: var(--faint); }
+  input:focus { outline: 2px solid var(--key); outline-offset: 1px; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 48px; padding: 0 18px; border: 0; border-radius: 12px;
+    font-size: 17px; font-weight: 700; background: var(--fill); color: var(--text);
+    transition: transform 120ms ease-out; text-align: center;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .45; transform: none; }
+  .btn-key { background: var(--key); color: var(--on-key); }
+  .btn-fill { background: var(--fill); color: var(--text); }
+  .btn-danger { background: var(--red); color: var(--on-red); }
+  .btn-block { width: 100%; }
+  .btn-lg { min-height: 56px; font-size: 18px; }
+  .btn-sm { min-height: 46px; padding: 0 14px; font-size: 16px; }
+  .btn:focus-visible, .icon-btn:focus-visible, .chip:focus-visible, .temp-btn:focus-visible, .menu-tile:focus-visible, .state-chip:focus-visible, .switch:focus-visible {
+    outline: 2px solid var(--key); outline-offset: 2px;
+  }
+
+  .icon-btn {
+    flex: none; width: 44px; height: 44px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 12px; background: var(--fill); color: var(--text);
+    transition: transform 120ms ease-out;
+  }
+  .icon-btn:active { transform: scale(.97); }
+
+  .chip {
+    min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px;
+    background: var(--fill); color: var(--text); font-size: 16px; font-weight: 600;
+    transition: transform 120ms ease-out;
+  }
+  .chip:active { transform: scale(.97); }
+  .chip[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+  .choice-row { display: flex; gap: 8px; }
+  .choice-row .chip { flex: 1; min-width: 0; padding: 0 8px; }
+
+  /* Status dots and tags */
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--quiet); flex: none; display: inline-block; }
+  .dot-green { background: var(--green); }
+  .dot-amber { background: var(--amber); }
+  .dot-red { background: var(--red); }
+
+  .tag { display: inline-flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 700; }
+  .temp-tag {
+    display: inline-flex; align-items: center; gap: 4px; flex: none;
+    height: 28px; padding: 0 9px; border-radius: 999px;
+    background: var(--fill); color: var(--quiet);
+    font-size: 14px; font-weight: 700; letter-spacing: .01em; white-space: nowrap;
+  }
+  .temp-tag .glyph { width: 13px; height: 13px; }
+
+  /* Order tab: status card */
+  .status-card { gap: 10px; }
+  .status-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .count-big { font-size: 32px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; white-space: nowrap; }
+  .count-unit { font-size: 17px; font-weight: 500; color: var(--quiet); letter-spacing: 0; }
+  .bar { height: 6px; border-radius: 999px; background: var(--fill); overflow: hidden; }
+  .bar-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--key); }
+
+  /* Order tab: success banner */
+  .success-card { gap: 14px; }
+  .success-head { display: flex; align-items: flex-start; gap: 10px; }
+  .success-icon { width: 24px; height: 24px; color: var(--green); margin-top: 1px; }
+  .success-text { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .success-title { font-size: 19px; font-weight: 700; line-height: 1.3; }
+  .success-summary { font-size: 16px; color: var(--quiet); line-height: 1.45; }
+  .success-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .success-actions .btn { padding: 0 12px; font-size: 16px; }
+
+  /* Order tab: form */
+  .temp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .temp-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 64px; padding: 0 10px; border: 0; border-radius: 12px;
+    background: var(--fill); color: var(--text);
+    font-size: 20px; font-weight: 700; letter-spacing: .02em;
+    transition: transform 120ms ease-out;
+  }
+  .temp-btn:active { transform: scale(.97); }
+  .temp-btn .glyph { width: 22px; height: 22px; }
+  .temp-btn[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+
+  .helper {
+    padding: 12px; border-radius: 12px; background: var(--fill);
+    font-size: 15px; color: var(--quiet); line-height: 1.45;
+  }
+  .menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 560px) {
+    .menu-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  .menu-tile {
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
+    min-height: 64px; padding: 10px 12px; border: 0; border-radius: 12px;
+    background: var(--fill); color: var(--text); text-align: left;
+    transition: transform 120ms ease-out;
+  }
+  .menu-tile:active { transform: scale(.97); }
+  .menu-tile[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+  .menu-tile:disabled { transform: none; background: var(--fill); color: var(--quiet); }
+  .menu-tile-name { font-size: 18px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  .menu-tile-meta { font-size: 14px; color: var(--quiet); line-height: 1.2; }
+  .menu-tile[aria-pressed="true"] .menu-tile-meta { color: var(--on-key); opacity: .72; }
+  .menu-tile:disabled .menu-tile-meta { color: var(--red); font-weight: 700; opacity: 1; }
+
+  .submit-area { display: flex; flex-direction: column; gap: 10px; margin-top: 2px; }
+  .form-error {
+    display: flex; align-items: flex-start; gap: 6px;
+    font-size: 15px; font-weight: 600; color: var(--red); line-height: 1.45;
+  }
+  .form-error::before { content: ""; flex: none; width: 6px; height: 6px; margin-top: 6px; border-radius: 50%; background: var(--red); }
+
+  /* Order tab: closed card */
+  .closed-card { gap: 8px; }
+  .closed-head { display: flex; align-items: center; gap: 8px; }
+  .closed-icon { width: 24px; height: 24px; color: var(--red); }
+  .closed-title { font-size: 19px; font-weight: 700; }
+  .closed-desc { font-size: 16px; color: var(--quiet); }
+
+  /* Summary tab */
+  .summary-card { gap: 10px; }
+  .summary-big { display: flex; align-items: baseline; gap: 2px; font-size: 42px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+  .summary-unit { font-size: 22px; font-weight: 600; color: var(--quiet); margin-left: 2px; letter-spacing: 0; }
+  .summary-cap { font-size: 17px; font-weight: 500; color: var(--quiet); margin-left: 4px; letter-spacing: 0; }
+  .temp-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+  .temp-stat { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--fill); }
+  .temp-stat-label { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; }
+  .temp-stat-label .glyph { width: 18px; height: 18px; }
+  .temp-stat-value { font-size: 20px; font-weight: 700; white-space: nowrap; }
+  .temp-stat-value .unit { font-size: 14px; font-weight: 500; color: var(--quiet); margin-left: 2px; }
+
+  .totals-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .total-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; padding: 4px 0; }
+  .total-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .total-name { font-size: 17px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+  .total-count { font-size: 18px; font-weight: 700; white-space: nowrap; }
+  .total-count .unit { font-size: 14px; font-weight: 500; color: var(--quiet); margin-left: 2px; }
+
+  .empty-block { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0 10px; color: var(--quiet); font-size: 16px; }
+  .empty-block .glyph { width: 24px; height: 24px; }
+  .empty { padding: 16px 0; text-align: center; font-size: 16px; color: var(--quiet); }
+
+  .copy-area { display: flex; flex-direction: column; gap: 8px; }
+  .copy-note { font-size: 15px; font-weight: 600; text-align: center; }
+  .copy-note:empty { display: none; }
+  .copy-note.is-ok { color: var(--green); }
+  .copy-note.is-fail { color: var(--red); line-height: 1.45; }
+
+  .summary-box { display: flex; flex-direction: column; gap: 7px; }
+  .summary-text {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; min-height: 190px; padding: 12px 14px;
+    border: 0; border-radius: 12px; background: var(--fill); color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+    font-size: 15px; line-height: 1.55; outline: none; resize: none;
+    white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere;
+    -webkit-user-select: text; user-select: text;
+  }
+  .summary-text:focus { outline: 2px solid var(--key); outline-offset: 1px; }
+
+  .search-wrap { position: relative; }
+  .search-wrap .glyph { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--quiet); pointer-events: none; }
+  .search-wrap input { padding-left: 40px; }
+
+  .orders-list { list-style: none; margin: 0; padding: 0; }
+  .order-row { padding: 11px 0; }
+  .order-top { display: flex; align-items: flex-start; gap: 10px; }
+  .order-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .order-line1 { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .order-name { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+  .order-time { margin-left: auto; font-size: 14px; color: var(--quiet); white-space: nowrap; }
+  .order-menu { font-size: 17px; overflow-wrap: anywhere; }
+  .order-note { font-size: 15px; color: var(--quiet); overflow-wrap: anywhere; }
+
+  .confirm-box { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--fill); }
+  .confirm-text { display: flex; align-items: flex-start; gap: 7px; font-size: 16px; font-weight: 600; line-height: 1.45; }
+  .confirm-text .dot { margin-top: 6px; width: 7px; height: 7px; }
+  .confirm-actions { display: flex; gap: 8px; }
+  .confirm-actions .btn { flex: 1; }
+
+  /* Manage tab */
+  .manage-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .manage-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .manage-title { font-size: 17px; font-weight: 700; }
+  .note-warn { color: var(--amber); font-weight: 600; }
+
+  .switch { position: relative; flex: none; width: 64px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; transition: transform 120ms ease-out; }
+  .switch:active { transform: scale(.97); }
+  .switch-track { position: absolute; left: 6px; right: 6px; top: 8px; height: 28px; border-radius: 999px; background: var(--fill); }
+  .switch-knob { position: absolute; top: 11px; left: 9px; width: 22px; height: 22px; border-radius: 50%; background: var(--quiet); transition: transform 160ms ease-out; }
+  .switch[aria-checked="true"] .switch-track { background: var(--key); }
+  .switch[aria-checked="true"] .switch-knob { transform: translateX(24px); background: var(--on-key); }
+
+  .menu-list { list-style: none; margin: 0; padding: 0; }
+  .menu-row { padding: 10px 0; }
+  .menu-top-row { display: flex; align-items: flex-start; gap: 10px; }
+  .menu-main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .menu-title-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .menu-name { font-size: 17px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+  .menu-actions { display: flex; gap: 6px; flex: none; }
+  .state-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px;
+    background: var(--fill); color: var(--text); font-size: 15px; font-weight: 600;
+    transition: transform 120ms ease-out;
+  }
+  .state-chip:active { transform: scale(.97); }
+  .state-chip .dot { width: 8px; height: 8px; }
+  .state-chip[aria-pressed="true"] { color: var(--quiet); }
+
+  .edit-box { display: flex; flex-direction: column; gap: 12px; }
+  .menu-row-editing { padding: 12px 0; }
+
+  .note-ok { font-size: 15px; font-weight: 600; color: var(--green); }
+
+  /* PWA: kakao banner / install / sync banner / api card / toast */
+  .kakao-banner {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin: 0 0 12px; padding: 12px 10px 12px 14px;
+    border-radius: 16px; background: #FEE500; color: #191600;
+  }
+  .kakao-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .kakao-title { font-size: 16px; font-weight: 700; line-height: 1.35; }
+  .kakao-desc { font-size: 15px; line-height: 1.45; }
+  .kakao-banner .icon-btn { width: 40px; height: 40px; background: rgba(0, 0, 0, .08); color: #191600; }
+
+  .install-row { display: flex; padding: 0 2px 10px; }
+  .install-btn { width: 100%; }
+
+  .sync-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 12px; padding: 12px 14px; border-radius: 16px; background: var(--card);
+  }
+  .sync-banner.is-error .sync-title { color: var(--red); }
+  .sync-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .sync-title { font-size: 16px; font-weight: 700; line-height: 1.35; }
+  .sync-banner .btn { flex: none; }
+
+  .btn-row { display: flex; gap: 8px; }
+  .btn-row .btn { flex: 1; min-width: 0; padding: 0 10px; }
+  .api-card .caption { line-height: 1.45; overflow-wrap: anywhere; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom));
+    transform: translateX(-50%); z-index: 60;
+    max-width: min(92vw, 640px); padding: 12px 16px; border-radius: 14px;
+    background: var(--key); color: var(--on-key);
+    font-size: 16px; font-weight: 600; line-height: 1.4; text-align: center;
+  }
+  .toast.is-error { background: var(--red); color: var(--on-red); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="kakao-banner" id="kakao-banner" hidden>
+    <div class="kakao-text">
+      <p class="kakao-title">카카오톡 안에서는 앱 설치가 안 돼요</p>
+      <p class="kakao-desc">오른쪽 위 ⋯ 메뉴(또는 아래 메뉴)에서 <b>다른 브라우저로 열기</b>를 눌러 크롬이나 삼성 인터넷으로 열어 주세요.</p>
+    </div>
+    <button type="button" class="icon-btn" id="kakao-close-btn" aria-label="안내 닫기"><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button>
+  </div>
+
+  <header class="hero">
+    <img class="hero-pic" src="icon-192.png" alt="" width="40" height="40">
+    <div class="hero-text">
+      <h1>커피 메뉴 주문</h1>
+      <p>HOT / ICE를 고르고 한 잔씩 주문해요</p>
+    </div>
+  </header>
+
+  <div class="install-row" id="install-row" hidden>
+    <button type="button" class="btn btn-key install-btn" id="install-btn">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>앱으로 설치하기
+    </button>
+  </div>
+
+  <div class="seg-wrap">
+    <div class="seg" role="tablist" aria-label="화면 선택">
+      <button type="button" class="seg-btn" role="tab" id="tab-order" aria-selected="true" aria-controls="panel-order" data-tab="order">주문하기</button>
+      <button type="button" class="seg-btn" role="tab" id="tab-status" aria-selected="false" aria-controls="panel-status" data-tab="status" tabindex="-1">주문 현황</button>
+      <button type="button" class="seg-btn" role="tab" id="tab-manage" aria-selected="false" aria-controls="panel-manage" data-tab="manage" tabindex="-1">메뉴 관리</button>
+    </div>
+  </div>
+
+  <div class="sync-banner card" id="sync-banner" hidden>
+    <div class="sync-text">
+      <p class="sync-title" id="sync-title">구글 시트에서 불러오는 중…</p>
+      <p class="caption" id="sync-desc"></p>
+    </div>
+    <button type="button" class="btn btn-fill btn-sm" id="sync-retry-btn">다시 시도</button>
+  </div>
+
+  <main>
+    <!-- 1) 주문하기 -->
+    <section class="panel" id="panel-order" role="tabpanel" aria-labelledby="tab-order">
+      <div class="card status-card">
+        <div class="status-top">
+          <span class="tag"><span class="dot dot-green" id="order-dot"></span><span id="order-state-text">접수 중</span></span>
+          <span class="count-big"><b id="order-count">0</b><span class="count-unit"> / 100명</span></span>
+        </div>
+        <div class="bar" id="order-bar" role="progressbar" aria-label="신청 인원" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="bar-fill" id="order-bar-fill"></div>
+        </div>
+        <p class="caption" id="order-status-caption">남은 자리 100명</p>
+      </div>
+
+      <div class="card success-card" id="order-success" hidden>
+        <div class="success-head">
+          <svg class="glyph success-icon" aria-hidden="true"><use href="#glyph-check-circle"></use></svg>
+          <div class="success-text">
+            <p class="success-title">주문이 완료되었어요</p>
+            <p class="success-summary" id="success-summary"></p>
+          </div>
+        </div>
+        <div class="success-actions">
+          <button type="button" class="btn btn-fill" id="order-again-btn">한 잔 더 주문하기</button>
+          <button type="button" class="btn btn-key" id="go-status-btn">주문 현황 보기</button>
+        </div>
+      </div>
+
+      <div class="card form-card" id="order-form-card">
+        <div class="field">
+          <label for="name-input">신청자 이름</label>
+          <input id="name-input" type="text" maxlength="20" autocomplete="name" placeholder="이름을 입력하세요" enterkeyhint="next">
+        </div>
+
+        <div class="field">
+          <span class="label" id="temp-label">온도 선택</span>
+          <div class="temp-grid" role="group" aria-labelledby="temp-label">
+            <button type="button" class="temp-btn" id="temp-hot" data-temp="HOT" aria-pressed="false">
+              <svg class="glyph" aria-hidden="true"><use href="#glyph-flame"></use></svg>
+              <span>HOT</span>
+            </button>
+            <button type="button" class="temp-btn" id="temp-ice" data-temp="ICE" aria-pressed="false">
+              <svg class="glyph" aria-hidden="true"><use href="#glyph-droplet"></use></svg>
+              <span>ICE</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <span class="label" id="order-menu-label">메뉴 선택</span>
+            <span class="label-sub" id="menu-picked"></span>
+          </div>
+          <p class="helper" id="menu-helper">HOT 또는 ICE를 먼저 선택하세요</p>
+          <div class="menu-grid" id="order-menu-grid" role="group" aria-labelledby="order-menu-label" hidden></div>
+        </div>
+
+        <div class="field">
+          <label for="note-input">요청사항 <span class="opt">(선택)</span></label>
+          <input id="note-input" type="text" maxlength="60" autocomplete="off" placeholder="예: 샷 추가, 덜 달게" enterkeyhint="done">
+        </div>
+
+        <div class="submit-area">
+          <p class="form-error" id="order-error" role="alert" hidden></p>
+          <button type="button" class="btn btn-key btn-block btn-lg" id="submit-btn">주문 신청하기</button>
+        </div>
+      </div>
+
+      <div class="card closed-card" id="order-closed" hidden>
+        <div class="closed-head">
+          <svg class="glyph closed-icon" aria-hidden="true"><use href="#glyph-alert-circle"></use></svg>
+          <p class="closed-title" id="closed-title">주문이 마감되었어요</p>
+        </div>
+        <p class="closed-desc" id="closed-desc">지금은 주문을 받지 않아요.</p>
+      </div>
+    </section>
+
+    <!-- 2) 주문 현황 -->
+    <section class="panel" id="panel-status" role="tabpanel" aria-labelledby="tab-status" hidden>
+      <div class="card summary-card">
+        <p class="caption">총 신청 잔수</p>
+        <p class="summary-big"><b id="stat-total">0</b><span class="summary-unit">잔</span><span class="summary-cap"> / 100명</span></p>
+        <div class="temp-stats">
+          <div class="temp-stat">
+            <span class="temp-stat-label"><svg class="glyph" aria-hidden="true"><use href="#glyph-flame"></use></svg>HOT</span>
+            <span class="temp-stat-value"><b id="stat-hot">0</b><span class="unit">잔</span></span>
+          </div>
+          <div class="temp-stat">
+            <span class="temp-stat-label"><svg class="glyph" aria-hidden="true"><use href="#glyph-droplet"></use></svg>ICE</span>
+            <span class="temp-stat-value"><b id="stat-ice">0</b><span class="unit">잔</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card totals-card">
+        <div class="card-head">
+          <h2>메뉴별 합계</h2>
+          <span class="caption" id="totals-count">0종</span>
+        </div>
+        <ul class="totals-list" id="totals-list" hidden></ul>
+        <div class="empty-block" id="totals-empty">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-coffee"></use></svg>
+          <p>아직 주문이 없어요</p>
+        </div>
+        <div class="copy-area">
+          <button type="button" class="btn btn-key btn-block" id="copy-btn" disabled>
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-receipt"></use></svg>주문 요약 복사
+          </button>
+          <p class="copy-note" id="copy-note" role="status" aria-live="polite"></p>
+          <div class="summary-box" id="summary-box" hidden>
+            <label class="label" for="summary-text">주문 요약</label>
+            <textarea id="summary-text" class="summary-text" readonly aria-label="주문 요약 텍스트"></textarea>
+            <p class="caption">요약을 길게 눌러 직접 복사할 수도 있어요.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card orders-card">
+        <div class="card-head">
+          <h2>주문 목록</h2>
+          <span class="caption" id="orders-count">0건</span>
+        </div>
+        <div class="search-wrap">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>
+          <input id="search-input" type="search" placeholder="이름 또는 메뉴 검색" aria-label="이름 또는 메뉴 검색" autocomplete="off" enterkeyhint="search">
+        </div>
+        <ul class="orders-list" id="orders-list" hidden></ul>
+        <p class="empty" id="orders-empty">아직 주문이 없어요</p>
+      </div>
+    </section>
+
+    <!-- 3) 메뉴 관리 -->
+    <section class="panel" id="panel-manage" role="tabpanel" aria-labelledby="tab-manage" hidden>
+      <div class="card api-card">
+        <div class="card-head">
+          <h2>구글 시트 연동</h2>
+          <span class="caption" id="api-mode-badge">로컬 모드</span>
+        </div>
+        <p class="caption" id="api-status-text">지금은 이 기기의 브라우저에만 주문이 저장돼요. 여러 사람이 함께 쓰려면 구글 시트 웹앱 URL을 넣어 주세요.</p>
+        <div class="field">
+          <label for="api-url-input">구글 시트 웹앱 URL</label>
+          <input id="api-url-input" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
+        </div>
+        <p class="form-error" id="api-error" role="alert" hidden></p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-key" id="api-save-btn">연결 저장</button>
+          <button type="button" class="btn btn-fill" id="api-clear-btn" hidden>연결 해제</button>
+        </div>
+        <p class="caption" id="api-help">구글 시트 → 확장 프로그램 → Apps Script에 <b>Code.gs</b>를 붙여넣고, 웹앱으로 배포(액세스: 누구나)한 주소를 넣어 주세요.</p>
+      </div>
+
+      <div class="card status-manage-card">
+        <div class="manage-row">
+          <div class="manage-text">
+            <p class="manage-title" id="manage-status-label">주문 접수</p>
+            <p class="caption" id="manage-status-desc">지금 주문을 받고 있어요</p>
+          </div>
+          <button type="button" class="switch" id="status-switch" role="switch" aria-checked="true" aria-labelledby="manage-status-label">
+            <span class="switch-track"></span>
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+        <p class="caption note-warn" id="manage-full-note" hidden>100명 정원이 모두 차서 새 주문은 자동으로 막혀요.</p>
+      </div>
+
+      <div class="card add-menu-card">
+        <div class="card-head">
+          <h2>메뉴 추가</h2>
+          <span class="caption" id="menu-count">10 / 20개</span>
+        </div>
+        <div class="field">
+          <label for="new-menu-name">메뉴 이름</label>
+          <input id="new-menu-name" type="text" maxlength="24" placeholder="예: 아인슈페너" autocomplete="off" enterkeyhint="done">
+        </div>
+        <div class="field">
+          <span class="label" id="new-temp-label">제공 온도</span>
+          <div class="choice-row" id="new-temp-chips" role="group" aria-labelledby="new-temp-label">
+            <button type="button" class="chip" data-new-temp="both" aria-pressed="true">공통</button>
+            <button type="button" class="chip" data-new-temp="hot" aria-pressed="false">HOT</button>
+            <button type="button" class="chip" data-new-temp="ice" aria-pressed="false">ICE</button>
+          </div>
+        </div>
+        <p class="form-error" id="add-menu-error" role="alert" hidden></p>
+        <button type="button" class="btn btn-key btn-block" id="add-menu-btn">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>메뉴 추가
+        </button>
+      </div>
+
+      <div class="card menu-list-card">
+        <div class="card-head">
+          <h2>등록된 메뉴</h2>
+          <span class="caption" id="menu-list-count">10개</span>
+        </div>
+        <p class="caption">상태 배지를 눌러 판매 중·품절을 바꿔요. 메뉴를 수정하거나 삭제해도 이미 신청된 주문은 그대로 남아요.</p>
+        <ul class="menu-list" id="menu-list" hidden></ul>
+        <p class="empty" id="menu-empty" hidden>등록된 메뉴가 없어요. 위에서 메뉴를 추가해보세요.</p>
+      </div>
+
+      <div class="card reset-card">
+        <h2>전체 주문 초기화</h2>
+        <p class="caption">메뉴는 그대로 두고 모든 주문만 삭제해요.</p>
+        <div id="reset-area"></div>
+        <p class="note-ok" id="reset-note" role="status" aria-live="polite" hidden></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="glyph-check-circle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.3 12.4 2.5 2.5 4.9-5.2"/></g></symbol>
+  <symbol id="glyph-alert-circle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.8"/><circle cx="12" cy="16.4" r="1" fill="currentColor" stroke="none"/></g></symbol>
+  <symbol id="glyph-flame" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 14.6A2.4 2.4 0 0 0 11 12.2c0-1.3-.5-1.9-1-2.9-1-2-.2-3.8 1.9-5.6.5 2.3 1.9 4.6 3.8 6.1 1.9 1.5 2.8 3.3 2.8 5.2a6.6 6.6 0 1 1-13.2 0c0-1.1.4-2.2 1-2.8a2.4 2.4 0 0 0 2.3 2.4Z"/></g></symbol>
+  <symbol id="glyph-droplet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2c2.7 3 5.4 5.6 5.4 9a5.4 5.4 0 0 1-10.8 0c0-3.4 2.7-6 5.4-9Z"/></g></symbol>
+  <symbol id="glyph-coffee" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 9.2h1.1a3.2 3.2 0 0 1 0 6.4H17"/><path d="M3.8 9.2h13.2v8a4.2 4.2 0 0 1-4.2 4.2H8a4.2 4.2 0 0 1-4.2-4.2Z"/><path d="M6.8 2.6v2.4M10.4 2.6v2.4M14 2.6v2.4"/></g></symbol>
+  <symbol id="glyph-receipt" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.6h12v18.8l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2-2 1.2Z"/><path d="M9 7.6h6M9 11.4h6M9 15.2h4"/></g></symbol>
+  <symbol id="glyph-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.6"/><path d="m15.8 15.8 4.2 4.2"/></g></symbol>
+  <symbol id="glyph-plus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></g></symbol>
+  <symbol id="glyph-pencil" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.2L16.8 4.2a2.1 2.1 0 0 1 3 3L8.2 18.8Z"/><path d="m14.6 6.4 3 3"/></g></symbol>
+  <symbol id="glyph-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6h17M8.5 6V4.2a1.2 1.2 0 0 1 1.2-1.2h4.6a1.2 1.2 0 0 1 1.2 1.2V6"/><path d="M18.7 6l-.9 13.2a1.9 1.9 0 0 1-1.9 1.8H8.1a1.9 1.9 0 0 1-1.9-1.8L5.3 6"/><path d="M10 10.8v6M14 10.8v6"/></g></symbol>
+  <symbol id="glyph-x" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></g></symbol>
+  <symbol id="glyph-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11.5M7.5 10.6 12 15.1l4.5-4.5M4.5 20h15"/></g></symbol>
+</svg>
+
+<script>
+(function () {
+  'use strict';
+
+  var MENUS_KEY = 'coffee_menus_v1';
+  var STATUS_KEY = 'coffee_status_v1';
+  var ORDER_PREFIX = 'coffee_order_';
+  var LAST_NAME_KEY = 'coffee_last_name';
+  var API_URL_KEY = 'coffee_api_url';
+  var KAKAO_BANNER_KEY = 'coffee_kakao_banner_closed';
+  // 구글 Apps Script 웹앱 URL을 기본값으로 쓰고 싶을 때 여기에 넣으세요. (예: 'https://script.google.com/macros/s/.../exec')
+  var DEFAULT_API_URL = '';
+  var REFRESH_INTERVAL_MS = 12000;
+  var MAX_MENUS = 20;
+  var MAX_ORDERS = 100;
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  var DEFAULT_MENUS = [
+    ['아메리카노', 'both'],
+    ['라떼', 'both'],
+    ['바닐라라떼', 'both']
+  ];
+
+  function $(id) { return document.getElementById(id); }
+
+  var menus = [];
+  var orderStatus = 'open';
+  var activeTab = 'order';
+  var formState = { temp: null, menuId: null };
+  var submittedOrder = null;
+  var searchQuery = '';
+  var pendingDeleteOrder = null;
+  var editingMenuId = null;
+  var editDraft = null;
+  var pendingDeleteMenuId = null;
+  var pendingReset = false;
+  var newMenuTemp = 'both';
+  var copyNoteTimer = null;
+  var resetNoteTimer = null;
+  var toastTimer = null;
+
+  // 구글 시트(Apps Script) 연동 상태
+  var API_URL = '';
+  var remoteMode = false;
+  var remoteState = { menus: [], status: 'open', orders: [] };
+  var remoteLoaded = false;
+  var remoteError = '';
+  var remoteSignature = '';
+  var remoteChain = Promise.resolve();
+  var refreshTimer = null;
+  var submitBusy = false;
+  var statusBusy = false;
+  var menusBusy = false;
+
+  var tabButtons = document.querySelectorAll('.seg-btn');
+
+  /* ---------- small helpers ---------- */
+
+  function safeGet(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function safeSet(key, value) {
+    try { window.localStorage.setItem(key, value); return true; } catch (e) { return false; }
+  }
+  function safeRemove(key) {
+    try { window.localStorage.removeItem(key); return true; } catch (e) { return false; }
+  }
+  function sessionGet(key) {
+    try { return window.sessionStorage.getItem(key); } catch (e) { return null; }
+  }
+  function sessionSet(key, value) {
+    try { window.sessionStorage.setItem(key, value); } catch (e) {}
+  }
+
+  function cleanText(value, max) {
+    if (value === null || value === undefined) return '';
+    var text = String(value).replace(/\s+/g, ' ').trim();
+    if (typeof max === 'number' && text.length > max) text = text.slice(0, max).trim();
+    return text;
+  }
+
+  function randPart() {
+    return (Math.random().toString(36) + '00000000').slice(2, 8);
+  }
+
+  function makeId(prefix) {
+    return prefix + Date.now().toString(36) + '_' + randPart();
+  }
+
+  function storageKeys() {
+    var keys = [];
+    var seen = {};
+    function add(k) {
+      if (typeof k === 'string' && k && !seen[k]) { seen[k] = true; keys.push(k); }
+    }
+    try {
+      var n = typeof window.localStorage.length === 'number' ? window.localStorage.length : 0;
+      for (var i = 0; i < n; i++) add(window.localStorage.key(i));
+    } catch (e) {}
+    if (!keys.length) {
+      try {
+        for (var k in window.localStorage) {
+          if (Object.prototype.hasOwnProperty.call(window.localStorage, k)) add(k);
+        }
+      } catch (e2) {}
+    }
+    if (!keys.length) {
+      try {
+        var list = Object.keys(window.localStorage);
+        for (var j = 0; j < list.length; j++) add(list[j]);
+      } catch (e3) {}
+    }
+    return keys;
+  }
+
+  function glyph(name, cls) {
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', cls ? 'glyph ' + cls : 'glyph');
+    svg.setAttribute('aria-hidden', 'true');
+    var use = document.createElementNS(SVG_NS, 'use');
+    use.setAttribute('href', '#glyph-' + name);
+    svg.appendChild(use);
+    return svg;
+  }
+
+  function removeChildren(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function getErrorMessage(err) {
+    if (!err) return '알 수 없는 오류';
+    if (typeof err === 'string') return err;
+    return err.message ? String(err.message) : '알 수 없는 오류';
+  }
+
+  function friendlyError(err) {
+    var m = getErrorMessage(err);
+    if (/Failed to fetch|Load failed|NetworkError|HTTP 5\d\d|network/i.test(m)) {
+      return '구글 시트에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';
+    }
+    return m;
+  }
+
+  function showToast(message, isError) {
+    var el = $('toast');
+    if (!el) return;
+    el.textContent = message;
+    el.className = 'toast' + (isError ? ' is-error' : '');
+    el.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.hidden = true;
+      toastTimer = null;
+    }, isError ? 4200 : 2600);
+  }
+
+  /* ---------- google sheets (Apps Script) api ---------- */
+
+  function isValidApiUrl(url) {
+    return typeof url === 'string' && /^https?:\/\/\S+$/i.test(url.trim());
+  }
+
+  function getQueryApiUrl() {
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var v = (params.get('api') || '').trim();
+      return isValidApiUrl(v) ? v : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function storedApiUrl() {
+    var v = safeGet(API_URL_KEY) || '';
+    return isValidApiUrl(v) ? v.trim() : '';
+  }
+
+  function initApiConfig() {
+    var query = getQueryApiUrl();
+    var stored = storedApiUrl();
+    var fallback = isValidApiUrl(DEFAULT_API_URL) ? DEFAULT_API_URL.trim() : '';
+    API_URL = query || stored || fallback;
+    remoteMode = !!API_URL;
+  }
+
+  function stateUrl() {
+    var sep = API_URL.indexOf('?') === -1 ? '?' : '&';
+    return API_URL + sep + 'action=state&_=' + Date.now();
+  }
+
+  function applyRemoteState(data) {
+    remoteState = {
+      menus: sanitizeMenus(data && data.menus),
+      status: (data && data.status === 'closed') ? 'closed' : 'open',
+      orders: (data && Array.isArray(data.orders)) ? data.orders : []
+    };
+    remoteSignature = JSON.stringify(remoteState);
+  }
+
+  function fetchStateOnce(skipRenderIfSame) {
+    if (!remoteMode || !API_URL) return Promise.resolve();
+    var before = remoteSignature;
+    var hadError = !!remoteError;
+    return fetch(stateUrl(), { method: 'GET', cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      })
+      .then(function (text) {
+        var data;
+        try { data = JSON.parse(text); } catch (e) { throw new Error('시트 응답을 읽지 못했어요.'); }
+        if (!data || data.ok === false) throw new Error((data && data.error) || '시트 응답 오류');
+        applyRemoteState(data);
+        remoteError = '';
+        remoteLoaded = true;
+      })
+      .catch(function (err) {
+        remoteError = friendlyError(err);
+      })
+      .then(function () {
+        refreshData();
+        if (skipRenderIfSame && !remoteError && !hadError && remoteSignature === before) {
+          updateApiStatusUI();
+        } else {
+          renderAll();
+        }
+      });
+  }
+
+  function postAction(payload) {
+    if (!remoteMode || !API_URL) return Promise.reject(new Error('구글 시트 주소가 설정되지 않았어요.'));
+    return fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      redirect: 'follow'
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.text();
+    }).then(function (text) {
+      var data;
+      try { data = JSON.parse(text); } catch (e) { throw new Error('시트 응답을 읽지 못했어요.'); }
+      if (!data || data.ok === false) throw new Error((data && data.error) || '시트가 요청을 거부했어요.');
+      return data;
+    });
+  }
+
+  function remoteTask(fn) {
+    var next = remoteChain.then(fn, fn);
+    remoteChain = next.then(function () {}, function () {});
+    return next;
+  }
+
+  function reloadRemote() {
+    return remoteTask(function () { return fetchStateOnce(false); });
+  }
+
+  function canAutoRefresh() {
+    if (document.visibilityState === 'hidden') return false;
+    if (activeTab === 'manage' && (editingMenuId !== null || pendingDeleteMenuId !== null)) return false;
+    return !!remoteMode;
+  }
+
+  function startAutoRefresh() {
+    stopAutoRefresh();
+    if (!remoteMode) return;
+    refreshTimer = setInterval(function () {
+      if (!canAutoRefresh()) return;
+      remoteTask(function () { return fetchStateOnce(true); });
+    }, REFRESH_INTERVAL_MS);
+  }
+
+  function stopAutoRefresh() {
+    if (refreshTimer) {
+      clearInterval(refreshTimer);
+      refreshTimer = null;
+    }
+  }
+
+  function menusPayload(list) {
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      out.push({ id: list[i].id, name: list[i].name, temp: list[i].temp, soldOut: list[i].soldOut === true });
+    }
+    return out;
+  }
+
+  function pushMenus(nextMenus, errorId) {
+    return remoteTask(function () {
+      return postAction({ action: 'saveMenus', menus: menusPayload(nextMenus) }).then(function () {
+        return fetchStateOnce(false);
+      });
+    }).then(function () {
+      return true;
+    }, function (err) {
+      var msg = '메뉴를 저장하지 못했어요. ' + friendlyError(err);
+      return remoteTask(function () { return fetchStateOnce(false); }).then(function () {
+        if (errorId) {
+          var el = $(errorId);
+          if (el) {
+            el.textContent = msg;
+            el.hidden = false;
+          }
+        } else {
+          showToast(msg, true);
+        }
+        return false;
+      });
+    });
+  }
+
+  /* ---------- storage: menus / status / orders ---------- */
+
+  function defaultMenus() {
+    var list = [];
+    for (var i = 0; i < DEFAULT_MENUS.length; i++) {
+      list.push({
+        id: makeId('m'),
+        name: DEFAULT_MENUS[i][0],
+        temp: DEFAULT_MENUS[i][1],
+        soldOut: false
+      });
+    }
+    return list;
+  }
+
+  function sanitizeMenus(arr) {
+    var out = [];
+    if (!Array.isArray(arr)) return out;
+    for (var i = 0; i < arr.length && out.length < MAX_MENUS; i++) {
+      var m = arr[i];
+      if (!m || typeof m !== 'object') continue;
+      var name = cleanText(m.name, 24);
+      if (!name) continue;
+      var temp = (m.temp === 'hot' || m.temp === 'ice' || m.temp === 'both') ? m.temp : 'both';
+      var id = (typeof m.id === 'string' && m.id) ? m.id : makeId('m');
+      out.push({ id: id, name: name, temp: temp, soldOut: m.soldOut === true });
+    }
+    return out;
+  }
+
+  function readMenusFromStorage() {
+    var raw = safeGet(MENUS_KEY);
+    if (raw === null) return null;
+    try { return sanitizeMenus(JSON.parse(raw)); } catch (e) { return []; }
+  }
+
+  function refreshData() {
+    if (remoteMode) {
+      menus = remoteState.menus;
+      orderStatus = remoteState.status;
+      return;
+    }
+    var stored = readMenusFromStorage();
+    if (stored === null) {
+      menus = defaultMenus();
+      safeSet(MENUS_KEY, JSON.stringify(menus));
+    } else {
+      menus = stored;
+    }
+    var st = safeGet(STATUS_KEY);
+    if (st === 'open' || st === 'closed') {
+      orderStatus = st;
+    } else {
+      orderStatus = 'open';
+      if (st === null) safeSet(STATUS_KEY, 'open');
+    }
+  }
+
+  function saveMenus() {
+    return safeSet(MENUS_KEY, JSON.stringify(menus));
+  }
+
+  function orderKeys() {
+    var all = storageKeys();
+    var out = [];
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].indexOf(ORDER_PREFIX) === 0) out.push(all[i]);
+    }
+    return out;
+  }
+
+  function countOrders() {
+    if (remoteMode) return readOrders().length;
+    return orderKeys().length;
+  }
+
+  function sanitizeOrderObject(o, fallbackId) {
+    if (!o || typeof o !== 'object') return null;
+    if (o.temp !== 'HOT' && o.temp !== 'ICE') return null;
+    var name = cleanText(o.name, 20);
+    var menuName = cleanText(o.menuName, 30);
+    if (!name || !menuName) return null;
+    var id = (typeof o.id === 'string' && o.id) ? o.id : ((typeof fallbackId === 'string' && fallbackId) ? fallbackId : '');
+    if (!id) return null;
+    var createdAt = Number(o.createdAt);
+    if (!isFinite(createdAt) || createdAt < 0) createdAt = 0;
+    return {
+      key: id,
+      id: id,
+      name: name,
+      temp: o.temp,
+      menuId: (typeof o.menuId === 'string') ? o.menuId : '',
+      menuName: menuName,
+      note: cleanText(o.note, 60),
+      createdAt: createdAt
+    };
+  }
+
+  function parseOrder(raw, key) {
+    if (!raw) return null;
+    var o;
+    try { o = JSON.parse(raw); } catch (e) { return null; }
+    return sanitizeOrderObject(o, key);
+  }
+
+  function sortOrders(list) {
+    list.sort(function (a, b) {
+      if (a.createdAt !== b.createdAt) return a.createdAt - b.createdAt;
+      return a.key < b.key ? -1 : (a.key > b.key ? 1 : 0);
+    });
+    return list;
+  }
+
+  function readOrders() {
+    if (remoteMode) {
+      var remoteList = [];
+      for (var r = 0; r < remoteState.orders.length; r++) {
+        var ro = sanitizeOrderObject(remoteState.orders[r], '');
+        if (ro) remoteList.push(ro);
+      }
+      return sortOrders(remoteList);
+    }
+    var keys = orderKeys();
+    var list = [];
+    for (var i = 0; i < keys.length; i++) {
+      var order = parseOrder(safeGet(keys[i]), keys[i]);
+      if (order) list.push(order);
+    }
+    return sortOrders(list);
+  }
+
+  function groupOrders(orders) {
+    var map = {};
+    for (var i = 0; i < orders.length; i++) {
+      var o = orders[i];
+      var gk = o.temp + '\u0001' + o.menuName;
+      if (!map[gk]) map[gk] = { temp: o.temp, name: o.menuName, count: 0 };
+      map[gk].count += 1;
+    }
+    var groups = [];
+    for (var k in map) {
+      if (Object.prototype.hasOwnProperty.call(map, k)) groups.push(map[k]);
+    }
+    groups.sort(function (a, b) {
+      if (a.temp !== b.temp) return a.temp === 'HOT' ? -1 : 1;
+      if (a.count !== b.count) return b.count - a.count;
+      return a.name.localeCompare(b.name, 'ko');
+    });
+    return groups;
+  }
+
+  function isFull() { return countOrders() >= MAX_ORDERS; }
+  function isAccepting() { return orderStatus === 'open' && !isFull(); }
+
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+  function formatTime(ts) {
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    var hhmm = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    var now = new Date();
+    if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) return hhmm;
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hhmm;
+  }
+
+  /* ---------- tabs ---------- */
+
+  function updateTabs() {
+    for (var i = 0; i < tabButtons.length; i++) {
+      var btn = tabButtons[i];
+      var tab = btn.getAttribute('data-tab');
+      var on = tab === activeTab;
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      btn.tabIndex = on ? 0 : -1;
+      var panel = $('panel-' + tab);
+      if (panel) panel.hidden = !on;
+    }
+  }
+
+  function switchTab(tab) {
+    if (tab !== 'order' && tab !== 'status' && tab !== 'manage') return;
+    if (tab === activeTab) return;
+    activeTab = tab;
+    if (tab !== 'order') submittedOrder = null;
+    pendingDeleteOrder = null;
+    pendingDeleteMenuId = null;
+    pendingReset = false;
+    editingMenuId = null;
+    editDraft = null;
+    updateTabs();
+    renderAll();
+    if (remoteMode && tab !== 'manage') {
+      reloadRemote();
+    }
+    try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { window.scrollTo(0, 0); }
+  }
+
+  /* ---------- order tab ---------- */
+
+  function describeOrder(o) {
+    var text = o.name + '님 · ' + o.temp + ' · ' + o.menuName;
+    if (o.note) text += ' · 요청: ' + o.note;
+    return text;
+  }
+
+  function showOrderError(message) {
+    var el = $('order-error');
+    el.textContent = message;
+    el.hidden = false;
+  }
+
+  function hideOrderError() {
+    var el = $('order-error');
+    el.hidden = true;
+    el.textContent = '';
+  }
+
+  function renderTempButtons() {
+    $('temp-hot').setAttribute('aria-pressed', formState.temp === 'HOT' ? 'true' : 'false');
+    $('temp-ice').setAttribute('aria-pressed', formState.temp === 'ICE' ? 'true' : 'false');
+  }
+
+  function renderMenuPicked() {
+    var el = $('menu-picked');
+    var picked = null;
+    for (var i = 0; i < menus.length; i++) {
+      if (menus[i].id === formState.menuId) { picked = menus[i]; break; }
+    }
+    el.textContent = picked ? picked.name : '';
+  }
+
+  function renderMenuGrid() {
+    var grid = $('order-menu-grid');
+    var helper = $('menu-helper');
+    var pickedEl = $('menu-picked');
+    removeChildren(grid);
+
+    var selected = formState.temp;
+    if (!selected) {
+      grid.hidden = true;
+      helper.hidden = false;
+      helper.textContent = 'HOT 또는 ICE를 먼저 선택하세요';
+      pickedEl.textContent = '';
+      return;
+    }
+
+    var want = selected === 'HOT' ? 'hot' : 'ice';
+    var list = [];
+    for (var i = 0; i < menus.length; i++) {
+      if (menus[i].temp === want || menus[i].temp === 'both') list.push(menus[i]);
+    }
+
+    if (!list.length) {
+      grid.hidden = true;
+      helper.hidden = false;
+      helper.textContent = '이 온도에 주문할 수 있는 메뉴가 없어요';
+      formState.menuId = null;
+      pickedEl.textContent = '';
+      return;
+    }
+
+    helper.hidden = true;
+    grid.hidden = false;
+
+    var stillValid = false;
+    for (var j = 0; j < list.length; j++) {
+      if (list[j].id === formState.menuId && !list[j].soldOut) stillValid = true;
+    }
+    if (!stillValid) formState.menuId = null;
+
+    for (var k = 0; k < list.length; k++) {
+      (function (m) {
+        var tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'menu-tile';
+        tile.setAttribute('aria-pressed', formState.menuId === m.id ? 'true' : 'false');
+        if (m.soldOut) tile.disabled = true;
+
+        var nameEl = document.createElement('span');
+        nameEl.className = 'menu-tile-name';
+        nameEl.textContent = m.name;
+        tile.appendChild(nameEl);
+
+        var metaEl = document.createElement('span');
+        metaEl.className = 'menu-tile-meta';
+        if (m.soldOut) metaEl.textContent = '품절';
+        else if (m.temp === 'both') metaEl.textContent = 'HOT · ICE';
+        else if (m.temp === 'hot') metaEl.textContent = 'HOT';
+        else metaEl.textContent = 'ICE';
+        tile.appendChild(metaEl);
+
+        if (!m.soldOut) {
+          tile.addEventListener('click', function () {
+            formState.menuId = (formState.menuId === m.id) ? null : m.id;
+            hideOrderError();
+            renderMenuGrid();
+          });
+        }
+        grid.appendChild(tile);
+      })(list[k]);
+    }
+    renderMenuPicked();
+  }
+
+  function renderOrderPanel() {
+    var count = countOrders();
+    var full = count >= MAX_ORDERS;
+    var open = orderStatus === 'open';
+    var accepting = open && !full;
+    var remaining = Math.max(0, MAX_ORDERS - count);
+
+    $('order-count').textContent = String(count);
+    var dot = $('order-dot');
+    if (!open || full) {
+      $('order-state-text').textContent = '주문 마감';
+      dot.className = 'dot dot-red';
+    } else if (remaining <= 10) {
+      $('order-state-text').textContent = '접수 중';
+      dot.className = 'dot dot-amber';
+    } else {
+      $('order-state-text').textContent = '접수 중';
+      dot.className = 'dot dot-green';
+    }
+
+    var pct = Math.min(100, Math.round((count / MAX_ORDERS) * 100));
+    $('order-bar').setAttribute('aria-valuenow', String(pct));
+    $('order-bar-fill').style.width = pct + '%';
+
+    var caption;
+    if (!open) caption = '지금은 주문을 받지 않아요';
+    else if (full) caption = '100명 정원이 모두 찼어요';
+    else caption = '남은 자리 ' + remaining + '명';
+    $('order-status-caption').textContent = caption;
+
+    var successCard = $('order-success');
+    var formCard = $('order-form-card');
+    var closedCard = $('order-closed');
+
+    if (submittedOrder) {
+      successCard.hidden = false;
+      formCard.hidden = true;
+      closedCard.hidden = true;
+      $('success-summary').textContent = describeOrder(submittedOrder);
+    } else if (!accepting) {
+      successCard.hidden = true;
+      formCard.hidden = true;
+      closedCard.hidden = false;
+      if (!open) {
+        $('closed-title').textContent = '주문이 마감되었어요';
+        $('closed-desc').textContent = '지금은 주문을 받지 않아요. 주문 접수가 다시 열리면 신청할 수 있어요.';
+      } else {
+        $('closed-title').textContent = '정원이 다 찼어요';
+        $('closed-desc').textContent = '100명 정원이 모두 차서 더 이상 주문을 받을 수 없어요.';
+      }
+    } else {
+      successCard.hidden = true;
+      formCard.hidden = false;
+      closedCard.hidden = true;
+      renderTempButtons();
+      renderMenuGrid();
+    }
+  }
+
+  function selectTemp(temp) {
+    hideOrderError();
+    if (formState.temp === temp) return;
+    formState.temp = temp;
+    formState.menuId = null;
+    renderTempButtons();
+    renderMenuGrid();
+  }
+
+  function setSubmitBusy(busy) {
+    var btn = $('submit-btn');
+    btn.disabled = !!busy;
+    btn.textContent = busy ? '주문 보내는 중…' : '주문 신청하기';
+  }
+
+  function applyOrderSuccess(order) {
+    var nameInput = $('name-input');
+    var noteInput = $('note-input');
+    sessionSet(LAST_NAME_KEY, order.name);
+    nameInput.value = order.name;
+    noteInput.value = '';
+    submittedOrder = order;
+    formState = { temp: null, menuId: null };
+  }
+
+  function scrollToSuccess() {
+    var success = $('order-success');
+    if (success && !success.hidden && success.scrollIntoView) {
+      try { success.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { success.scrollIntoView(); }
+    }
+  }
+
+  function handleSubmit() {
+    if (submitBusy) return;
+    hideOrderError();
+    if (!remoteMode) refreshData();
+    if (!isAccepting()) {
+      if (remoteMode) reloadRemote();
+      else renderAll();
+      return;
+    }
+
+    var nameInput = $('name-input');
+    var noteInput = $('note-input');
+    var name = cleanText(nameInput.value, 20);
+    var note = cleanText(noteInput.value, 60);
+
+    if (!name) {
+      showOrderError('신청자 이름을 입력해주세요.');
+      nameInput.focus();
+      return;
+    }
+    if (!formState.temp) {
+      showOrderError('HOT 또는 ICE를 먼저 선택해주세요.');
+      return;
+    }
+    if (!formState.menuId) {
+      showOrderError('메뉴를 선택해주세요.');
+      return;
+    }
+
+    var menu = null;
+    for (var i = 0; i < menus.length; i++) {
+      if (menus[i].id === formState.menuId) { menu = menus[i]; break; }
+    }
+    if (!menu) {
+      formState.menuId = null;
+      renderMenuGrid();
+      showOrderError('선택한 메뉴를 찾을 수 없어요. 다시 선택해주세요.');
+      return;
+    }
+    var want = formState.temp === 'HOT' ? 'hot' : 'ice';
+    if (menu.temp !== want && menu.temp !== 'both') {
+      formState.menuId = null;
+      renderMenuGrid();
+      showOrderError('선택한 온도에는 이 메뉴를 주문할 수 없어요. 다시 선택해주세요.');
+      return;
+    }
+    if (menu.soldOut) {
+      formState.menuId = null;
+      renderMenuGrid();
+      showOrderError('선택한 메뉴가 품절되었어요. 다른 메뉴를 선택해주세요.');
+      return;
+    }
+    if (countOrders() >= MAX_ORDERS) {
+      renderAll();
+      return;
+    }
+
+    var now = Date.now();
+    var order = {
+      id: makeId('o'),
+      name: name,
+      temp: formState.temp,
+      menuId: menu.id,
+      menuName: menu.name,
+      note: note,
+      createdAt: now
+    };
+
+    if (remoteMode) {
+      submitBusy = true;
+      setSubmitBusy(true);
+      remoteTask(function () {
+        return postAction({ action: 'addOrder', order: order }).then(function () {
+          return fetchStateOnce(false);
+        });
+      }).then(function () {
+        applyOrderSuccess(order);
+        renderAll();
+        scrollToSuccess();
+      }, function (err) {
+        showOrderError(friendlyError(err));
+        return reloadRemote();
+      }).then(function () {
+        submitBusy = false;
+        setSubmitBusy(false);
+      });
+      return;
+    }
+
+    var key = ORDER_PREFIX + now + '_' + randPart();
+    var guard = 0;
+    while (safeGet(key) !== null && guard < 20) {
+      key = ORDER_PREFIX + now + '_' + randPart();
+      guard++;
+    }
+    order.id = key;
+
+    if (!safeSet(key, JSON.stringify(order))) {
+      showOrderError('주문을 저장하지 못했어요. 잠시 후 다시 시도해주세요.');
+      return;
+    }
+
+    applyOrderSuccess(order);
+    renderAll();
+    scrollToSuccess();
+  }
+
+  /* ---------- summary tab ---------- */
+
+  function buildTempTag(temp) {
+    var tag = document.createElement('span');
+    tag.className = 'temp-tag';
+    var label = document.createElement('span');
+    if (temp === 'HOT' || temp === 'hot') {
+      tag.appendChild(glyph('flame'));
+      label.textContent = 'HOT';
+    } else if (temp === 'ICE' || temp === 'ice') {
+      tag.appendChild(glyph('droplet'));
+      label.textContent = 'ICE';
+    } else {
+      label.textContent = '공통';
+    }
+    tag.appendChild(label);
+    return tag;
+  }
+
+  function buildTotalRow(group) {
+    var li = document.createElement('li');
+    li.className = 'total-row';
+    var left = document.createElement('div');
+    left.className = 'total-left';
+    left.appendChild(buildTempTag(group.temp));
+    var nameEl = document.createElement('span');
+    nameEl.className = 'total-name';
+    nameEl.textContent = group.name;
+    left.appendChild(nameEl);
+    var countEl = document.createElement('span');
+    countEl.className = 'total-count';
+    countEl.appendChild(document.createTextNode(String(group.count)));
+    var unit = document.createElement('span');
+    unit.className = 'unit';
+    unit.textContent = '잔';
+    countEl.appendChild(unit);
+    li.appendChild(left);
+    li.appendChild(countEl);
+    return li;
+  }
+
+  function buildOrderRow(o) {
+    var li = document.createElement('li');
+    li.className = 'order-row';
+
+    var top = document.createElement('div');
+    top.className = 'order-top';
+
+    var main = document.createElement('div');
+    main.className = 'order-main';
+
+    var line1 = document.createElement('div');
+    line1.className = 'order-line1';
+    var nameEl = document.createElement('span');
+    nameEl.className = 'order-name';
+    nameEl.textContent = o.name;
+    line1.appendChild(nameEl);
+    line1.appendChild(buildTempTag(o.temp));
+    var timeEl = document.createElement('span');
+    timeEl.className = 'order-time';
+    timeEl.textContent = formatTime(o.createdAt);
+    line1.appendChild(timeEl);
+    main.appendChild(line1);
+
+    var menuEl = document.createElement('div');
+    menuEl.className = 'order-menu';
+    menuEl.textContent = o.menuName;
+    main.appendChild(menuEl);
+
+    if (o.note) {
+      var noteEl = document.createElement('div');
+      noteEl.className = 'order-note';
+      noteEl.textContent = '요청: ' + o.note;
+      main.appendChild(noteEl);
+    }
+    top.appendChild(main);
+
+    if (pendingDeleteOrder !== o.key) {
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'icon-btn';
+      delBtn.setAttribute('aria-label', o.name + ' 주문 삭제');
+      delBtn.appendChild(glyph('trash'));
+      delBtn.addEventListener('click', function () {
+        pendingDeleteOrder = o.key;
+        renderSummaryPanel();
+      });
+      top.appendChild(delBtn);
+    }
+    li.appendChild(top);
+
+    if (pendingDeleteOrder === o.key) {
+      var box = document.createElement('div');
+      box.className = 'confirm-box';
+      var p = document.createElement('p');
+      p.className = 'confirm-text';
+      var dot = document.createElement('span');
+      dot.className = 'dot dot-red';
+      p.appendChild(dot);
+      var txt = document.createElement('span');
+      txt.textContent = o.name + '님의 주문을 삭제할까요?';
+      p.appendChild(txt);
+      box.appendChild(p);
+
+      var actions = document.createElement('div');
+      actions.className = 'confirm-actions';
+      var yes = document.createElement('button');
+      yes.type = 'button';
+      yes.className = 'btn btn-danger btn-sm';
+      yes.textContent = '삭제';
+      yes.addEventListener('click', function () {
+        pendingDeleteOrder = null;
+        if (submittedOrder && (submittedOrder.id === o.id || submittedOrder.id === o.key)) submittedOrder = null;
+        if (!remoteMode) {
+          safeRemove(o.key);
+          renderAll();
+          return;
+        }
+        remoteTask(function () {
+          return postAction({ action: 'deleteOrder', id: o.id }).then(function () {
+            return fetchStateOnce(false);
+          });
+        }).then(function () {
+          renderAll();
+        }, function (err) {
+          showToast('주문을 삭제하지 못했어요. ' + friendlyError(err), true);
+          return reloadRemote();
+        });
+      });
+      var no = document.createElement('button');
+      no.type = 'button';
+      no.className = 'btn btn-fill btn-sm';
+      no.textContent = '취소';
+      no.addEventListener('click', function () {
+        pendingDeleteOrder = null;
+        renderSummaryPanel();
+      });
+      actions.appendChild(yes);
+      actions.appendChild(no);
+      box.appendChild(actions);
+      li.appendChild(box);
+    }
+    return li;
+  }
+
+  function renderOrdersList(orders) {
+    var list = $('orders-list');
+    removeChildren(list);
+
+    var q = searchQuery.trim().toLowerCase();
+    var filtered = [];
+    for (var i = 0; i < orders.length; i++) {
+      var o = orders[i];
+      if (!q || o.name.toLowerCase().indexOf(q) !== -1 || o.menuName.toLowerCase().indexOf(q) !== -1) {
+        filtered.push(o);
+      }
+    }
+
+    $('orders-count').textContent = q ? (filtered.length + ' / ' + orders.length + '건') : (orders.length + '건');
+
+    var emptyEl = $('orders-empty');
+    if (!filtered.length) {
+      list.hidden = true;
+      emptyEl.hidden = false;
+      emptyEl.textContent = orders.length ? '검색 결과가 없어요' : '아직 주문이 없어요';
+      return;
+    }
+    list.hidden = false;
+    emptyEl.hidden = true;
+
+    for (var j = 0; j < filtered.length; j++) {
+      list.appendChild(buildOrderRow(filtered[j]));
+    }
+  }
+
+  function renderSummaryPanel() {
+    var orders = readOrders();
+    var total = orders.length;
+    var hot = 0;
+    for (var i = 0; i < orders.length; i++) {
+      if (orders[i].temp === 'HOT') hot++;
+    }
+    $('stat-total').textContent = String(total);
+    $('stat-hot').textContent = String(hot);
+    $('stat-ice').textContent = String(total - hot);
+
+    var groups = groupOrders(orders);
+    var list = $('totals-list');
+    removeChildren(list);
+    $('totals-count').textContent = groups.length + '종';
+    if (!groups.length) {
+      list.hidden = true;
+      $('totals-empty').hidden = false;
+    } else {
+      list.hidden = false;
+      $('totals-empty').hidden = true;
+      for (var g = 0; g < groups.length; g++) {
+        list.appendChild(buildTotalRow(groups[g]));
+      }
+    }
+
+    $('copy-btn').disabled = total === 0;
+    var summaryBox = $('summary-box');
+    if (!summaryBox.hidden) {
+      if (total > 0) {
+        $('summary-text').value = buildSummaryText(orders);
+      } else {
+        summaryBox.hidden = true;
+        $('summary-text').value = '';
+      }
+    }
+    renderOrdersList(orders);
+  }
+
+  function buildSummaryText(orders) {
+    var total = orders.length;
+    var hot = 0;
+    for (var i = 0; i < orders.length; i++) {
+      if (orders[i].temp === 'HOT') hot++;
+    }
+    var lines = [];
+    lines.push('커피 주문 현황 (' + total + ' / ' + MAX_ORDERS + '명)');
+    lines.push('HOT ' + hot + '잔 · ICE ' + (total - hot) + '잔');
+    lines.push('');
+    lines.push('[메뉴별 합계]');
+    var groups = groupOrders(orders);
+    if (!groups.length) lines.push('- 없음');
+    for (var g = 0; g < groups.length; g++) {
+      lines.push('- ' + groups[g].temp + ' ' + groups[g].name + ' ' + groups[g].count + '잔');
+    }
+    lines.push('');
+    lines.push('[주문 목록]');
+    if (!orders.length) lines.push('- 없음');
+    for (var j = 0; j < orders.length; j++) {
+      var o = orders[j];
+      var line = (j + 1) + '. ' + o.name + ' · ' + o.temp + ' · ' + o.menuName;
+      if (o.note) line += ' (' + o.note + ')';
+      lines.push(line);
+    }
+    return lines.join('\n');
+  }
+
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.left = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok === true;
+    } catch (e2) {
+      return false;
+    }
+  }
+
+  function showCopyNote(ok) {
+    var note = $('copy-note');
+    note.className = 'copy-note ' + (ok ? 'is-ok' : 'is-fail');
+    note.textContent = ok
+      ? '주문 요약을 복사했어요'
+      : '자동 복사가 안 돼요. 아래 요약을 길게 눌러 복사해주세요.';
+    if (copyNoteTimer) clearTimeout(copyNoteTimer);
+    copyNoteTimer = setTimeout(function () {
+      note.textContent = '';
+      note.className = 'copy-note';
+      copyNoteTimer = null;
+    }, ok ? 2800 : 5200);
+  }
+
+  function handleCopy() {
+    var orders = readOrders();
+    if (!orders.length) return;
+    var text = buildSummaryText(orders);
+    var box = $('summary-box');
+    var summaryText = $('summary-text');
+    summaryText.value = text;
+    box.hidden = false;
+    var ok = legacyCopy(text);
+    showCopyNote(ok);
+  }
+
+  /* ---------- manage tab ---------- */
+
+  function renderNewTempChips() {
+    var chips = document.querySelectorAll('#new-temp-chips .chip');
+    for (var i = 0; i < chips.length; i++) {
+      var val = chips[i].getAttribute('data-new-temp');
+      chips[i].setAttribute('aria-pressed', val === newMenuTemp ? 'true' : 'false');
+    }
+  }
+
+  function showAddMenuError(message) {
+    var el = $('add-menu-error');
+    el.textContent = message;
+    el.hidden = false;
+  }
+
+  function hideAddMenuError() {
+    var el = $('add-menu-error');
+    el.textContent = '';
+    el.hidden = true;
+  }
+
+  function hideEditMenuError() {
+    var el = $('edit-menu-error');
+    if (el) {
+      el.hidden = true;
+      el.textContent = '';
+    }
+  }
+
+  function buildMenuRow(m) {
+    var li = document.createElement('li');
+    li.className = 'menu-row';
+
+    var top = document.createElement('div');
+    top.className = 'menu-top-row';
+
+    var main = document.createElement('div');
+    main.className = 'menu-main';
+
+    var titleLine = document.createElement('div');
+    titleLine.className = 'menu-title-line';
+    var nameEl = document.createElement('span');
+    nameEl.className = 'menu-name';
+    nameEl.textContent = m.name;
+    titleLine.appendChild(nameEl);
+    titleLine.appendChild(buildTempTag(m.temp));
+    main.appendChild(titleLine);
+
+    var stateBtn = document.createElement('button');
+    stateBtn.type = 'button';
+    stateBtn.className = 'state-chip';
+    stateBtn.setAttribute('aria-pressed', m.soldOut ? 'true' : 'false');
+    stateBtn.setAttribute('aria-label', m.name + (m.soldOut ? ' 품절 해제' : ' 품절 처리'));
+    var sdot = document.createElement('span');
+    sdot.className = 'dot ' + (m.soldOut ? 'dot-red' : 'dot-green');
+    stateBtn.appendChild(sdot);
+    var stxt = document.createElement('span');
+    stxt.textContent = m.soldOut ? '품절' : '판매 중';
+    stateBtn.appendChild(stxt);
+    stateBtn.addEventListener('click', function () {
+      pendingDeleteMenuId = null;
+      if (!remoteMode) {
+        m.soldOut = !m.soldOut;
+        if (!saveMenus()) {
+          m.soldOut = !m.soldOut;
+          return;
+        }
+        renderAll();
+        return;
+      }
+      if (menusBusy) return;
+      menusBusy = true;
+      var nextMenus = menus.map(function (x) {
+        return { id: x.id, name: x.name, temp: x.temp, soldOut: x.id === m.id ? !x.soldOut : x.soldOut };
+      });
+      pushMenus(nextMenus, null).then(function () {
+        menusBusy = false;
+      });
+    });
+    main.appendChild(stateBtn);
+    top.appendChild(main);
+
+    var actions = document.createElement('div');
+    actions.className = 'menu-actions';
+
+    var editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'icon-btn';
+    editBtn.setAttribute('aria-label', m.name + ' 수정');
+    editBtn.appendChild(glyph('pencil'));
+    editBtn.addEventListener('click', function () {
+      editingMenuId = m.id;
+      editDraft = { name: m.name, temp: m.temp };
+      pendingDeleteMenuId = null;
+      hideAddMenuError();
+      renderManagePanel();
+      var input = $('menu-edit-name');
+      if (input) {
+        try { input.focus(); } catch (e) {}
+      }
+    });
+    actions.appendChild(editBtn);
+
+    var delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'icon-btn';
+    delBtn.setAttribute('aria-label', m.name + ' 삭제');
+    delBtn.appendChild(glyph('trash'));
+    delBtn.addEventListener('click', function () {
+      pendingDeleteMenuId = m.id;
+      editingMenuId = null;
+      editDraft = null;
+      renderManagePanel();
+    });
+    actions.appendChild(delBtn);
+    top.appendChild(actions);
+    li.appendChild(top);
+
+    if (pendingDeleteMenuId === m.id) {
+      var box = document.createElement('div');
+      box.className = 'confirm-box';
+      var p = document.createElement('p');
+      p.className = 'confirm-text';
+      var dot = document.createElement('span');
+      dot.className = 'dot dot-red';
+      p.appendChild(dot);
+      var txt = document.createElement('span');
+      txt.textContent = '이 메뉴를 삭제할까요? 이미 신청된 주문은 그대로 남아요.';
+      p.appendChild(txt);
+      box.appendChild(p);
+
+      var acts = document.createElement('div');
+      acts.className = 'confirm-actions';
+      var yes = document.createElement('button');
+      yes.type = 'button';
+      yes.className = 'btn btn-danger btn-sm';
+      yes.textContent = '삭제';
+      yes.addEventListener('click', function () {
+        pendingDeleteMenuId = null;
+        if (formState.menuId === m.id) formState.menuId = null;
+        if (!remoteMode) {
+          menus = menus.filter(function (x) { return x.id !== m.id; });
+          saveMenus();
+          renderAll();
+          return;
+        }
+        if (menusBusy) return;
+        menusBusy = true;
+        var nextMenus = menus.filter(function (x) { return x.id !== m.id; });
+        pushMenus(nextMenus, null).then(function () {
+          menusBusy = false;
+        });
+      });
+      var no = document.createElement('button');
+      no.type = 'button';
+      no.className = 'btn btn-fill btn-sm';
+      no.textContent = '취소';
+      no.addEventListener('click', function () {
+        pendingDeleteMenuId = null;
+        renderManagePanel();
+      });
+      acts.appendChild(yes);
+      acts.appendChild(no);
+      box.appendChild(acts);
+      li.appendChild(box);
+    }
+    return li;
+  }
+
+  function handleSaveEdit(m) {
+    if (!editDraft) return;
+    var err = $('edit-menu-error');
+    var name = cleanText(editDraft.name, 24);
+    if (!name) {
+      if (err) { err.textContent = '메뉴 이름을 입력해주세요.'; err.hidden = false; }
+      var input = $('menu-edit-name');
+      if (input) input.focus();
+      return;
+    }
+    for (var i = 0; i < menus.length; i++) {
+      if (menus[i].id !== m.id && menus[i].name.toLowerCase() === name.toLowerCase()) {
+        if (err) { err.textContent = '같은 이름의 메뉴가 이미 있어요.'; err.hidden = false; }
+        return;
+      }
+    }
+    var nextTemp = (editDraft.temp === 'hot' || editDraft.temp === 'ice') ? editDraft.temp : 'both';
+    if (remoteMode) {
+      if (menusBusy) return;
+      menusBusy = true;
+      var nextMenus = menus.map(function (x) {
+        return x.id === m.id
+          ? { id: x.id, name: name, temp: nextTemp, soldOut: x.soldOut }
+          : { id: x.id, name: x.name, temp: x.temp, soldOut: x.soldOut };
+      });
+      pushMenus(nextMenus, 'edit-menu-error').then(function (ok) {
+        menusBusy = false;
+        if (ok) {
+          editingMenuId = null;
+          editDraft = null;
+          renderManagePanel();
+        }
+      });
+      return;
+    }
+    var prev = { name: m.name, temp: m.temp };
+    m.name = name;
+    m.temp = nextTemp;
+    if (!saveMenus()) {
+      m.name = prev.name;
+      m.temp = prev.temp;
+      if (err) { err.textContent = '메뉴를 저장하지 못했어요. 잠시 후 다시 시도해주세요.'; err.hidden = false; }
+      return;
+    }
+    editingMenuId = null;
+    editDraft = null;
+    renderAll();
+  }
+
+  function buildMenuEditRow(m) {
+    var li = document.createElement('li');
+    li.className = 'menu-row menu-row-editing';
+
+    var box = document.createElement('div');
+    box.className = 'edit-box';
+
+    var nameField = document.createElement('div');
+    nameField.className = 'field';
+    var lbl = document.createElement('label');
+    lbl.className = 'label';
+    lbl.setAttribute('for', 'menu-edit-name');
+    lbl.textContent = '메뉴 이름';
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.id = 'menu-edit-name';
+    input.maxLength = 24;
+    input.placeholder = '메뉴 이름';
+    input.setAttribute('autocomplete', 'off');
+    input.value = editDraft ? editDraft.name : m.name;
+    input.addEventListener('input', function () {
+      if (editDraft) editDraft.name = input.value;
+      hideEditMenuError();
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleSaveEdit(m);
+      }
+    });
+    nameField.appendChild(lbl);
+    nameField.appendChild(input);
+    box.appendChild(nameField);
+
+    var tempField = document.createElement('div');
+    tempField.className = 'field';
+    var tlbl = document.createElement('span');
+    tlbl.className = 'label';
+    tlbl.textContent = '제공 온도';
+    tempField.appendChild(tlbl);
+    var row = document.createElement('div');
+    row.className = 'choice-row';
+    var options = [['both', '공통'], ['hot', 'HOT'], ['ice', 'ICE']];
+    for (var i = 0; i < options.length; i++) {
+      (function (opt) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chip';
+        chip.textContent = opt[1];
+        chip.setAttribute('data-edit-temp', opt[0]);
+        chip.setAttribute('aria-pressed', (editDraft ? editDraft.temp : m.temp) === opt[0] ? 'true' : 'false');
+        chip.addEventListener('click', function () {
+          if (!editDraft) return;
+          editDraft.temp = opt[0];
+          var siblings = row.querySelectorAll('.chip');
+          for (var s = 0; s < siblings.length; s++) {
+            siblings[s].setAttribute('aria-pressed', siblings[s].getAttribute('data-edit-temp') === opt[0] ? 'true' : 'false');
+          }
+        });
+        row.appendChild(chip);
+      })(options[i]);
+    }
+    tempField.appendChild(row);
+    box.appendChild(tempField);
+
+    var err = document.createElement('p');
+    err.className = 'form-error';
+    err.id = 'edit-menu-error';
+    err.setAttribute('role', 'alert');
+    err.hidden = true;
+    box.appendChild(err);
+
+    var actions = document.createElement('div');
+    actions.className = 'confirm-actions';
+    var save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'btn btn-key btn-sm';
+    save.textContent = '저장';
+    save.addEventListener('click', function () { handleSaveEdit(m); });
+    var cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'btn btn-fill btn-sm';
+    cancel.textContent = '취소';
+    cancel.addEventListener('click', function () {
+      editingMenuId = null;
+      editDraft = null;
+      renderManagePanel();
+    });
+    actions.appendChild(save);
+    actions.appendChild(cancel);
+    box.appendChild(actions);
+
+    li.appendChild(box);
+    return li;
+  }
+
+  function renderMenuList() {
+    var ul = $('menu-list');
+    removeChildren(ul);
+    var emptyEl = $('menu-empty');
+    if (!menus.length) {
+      emptyEl.hidden = false;
+      ul.hidden = true;
+      return;
+    }
+    emptyEl.hidden = true;
+    ul.hidden = false;
+    for (var i = 0; i < menus.length; i++) {
+      var m = menus[i];
+      if (editingMenuId === m.id) ul.appendChild(buildMenuEditRow(m));
+      else ul.appendChild(buildMenuRow(m));
+    }
+  }
+
+  function handleAddMenu() {
+    hideAddMenuError();
+    var input = $('new-menu-name');
+    var name = cleanText(input.value, 24);
+    if (!name) {
+      showAddMenuError('메뉴 이름을 입력해주세요.');
+      input.focus();
+      return;
+    }
+    refreshData();
+    if (menus.length >= MAX_MENUS) {
+      showAddMenuError('메뉴는 최대 ' + MAX_MENUS + '개까지 등록할 수 있어요.');
+      renderManagePanel();
+      return;
+    }
+    for (var i = 0; i < menus.length; i++) {
+      if (menus[i].name.toLowerCase() === name.toLowerCase()) {
+        showAddMenuError('같은 이름의 메뉴가 이미 있어요.');
+        input.focus();
+        return;
+      }
+    }
+    var menu = { id: makeId('m'), name: name, temp: newMenuTemp, soldOut: false };
+    if (remoteMode) {
+      if (menusBusy) return;
+      menusBusy = true;
+      var nextMenus = menus.slice();
+      nextMenus.push(menu);
+      pushMenus(nextMenus, 'add-menu-error').then(function (ok) {
+        menusBusy = false;
+        if (ok) {
+          input.value = '';
+          newMenuTemp = 'both';
+          renderManagePanel();
+          input.focus();
+        }
+      });
+      return;
+    }
+    menus.push(menu);
+    if (!saveMenus()) {
+      menus.pop();
+      showAddMenuError('메뉴를 저장하지 못했어요. 잠시 후 다시 시도해주세요.');
+      return;
+    }
+    input.value = '';
+    newMenuTemp = 'both';
+    renderAll();
+    input.focus();
+  }
+
+  function clearResetNote() {
+    var note = $('reset-note');
+    note.hidden = true;
+    note.textContent = '';
+    if (resetNoteTimer) {
+      clearTimeout(resetNoteTimer);
+      resetNoteTimer = null;
+    }
+  }
+
+  function doResetOrders() {
+    pendingReset = false;
+    pendingDeleteOrder = null;
+    submittedOrder = null;
+    var finishReset = function () {
+      renderAll();
+      var note = $('reset-note');
+      note.textContent = '모든 주문을 초기화했어요.';
+      note.hidden = false;
+      if (resetNoteTimer) clearTimeout(resetNoteTimer);
+      resetNoteTimer = setTimeout(function () {
+        note.hidden = true;
+        note.textContent = '';
+        resetNoteTimer = null;
+      }, 3200);
+    };
+    if (remoteMode) {
+      remoteTask(function () {
+        return postAction({ action: 'resetOrders' }).then(function () {
+          return fetchStateOnce(false);
+        });
+      }).then(finishReset, function (err) {
+        showToast('주문을 초기화하지 못했어요. ' + friendlyError(err), true);
+        return reloadRemote();
+      });
+      return;
+    }
+    var keys = orderKeys();
+    for (var i = 0; i < keys.length; i++) safeRemove(keys[i]);
+    finishReset();
+  }
+
+  function renderResetArea() {
+    var area = $('reset-area');
+    removeChildren(area);
+    var count = countOrders();
+
+    if (!pendingReset) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-fill btn-block';
+      btn.id = 'reset-btn';
+      btn.appendChild(glyph('trash'));
+      var span = document.createElement('span');
+      span.textContent = '전체 주문 초기화';
+      btn.appendChild(span);
+      if (count === 0) btn.disabled = true;
+      btn.addEventListener('click', function () {
+        pendingReset = true;
+        clearResetNote();
+        renderResetArea();
+      });
+      area.appendChild(btn);
+      return;
+    }
+
+    var box = document.createElement('div');
+    box.className = 'confirm-box';
+    var p = document.createElement('p');
+    p.className = 'confirm-text';
+    var dot = document.createElement('span');
+    dot.className = 'dot dot-red';
+    p.appendChild(dot);
+    var t = document.createElement('span');
+    t.textContent = '주문 ' + count + '건을 모두 지울까요? 메뉴는 그대로 남아요.';
+    p.appendChild(t);
+    box.appendChild(p);
+
+    var actions = document.createElement('div');
+    actions.className = 'confirm-actions';
+    var yes = document.createElement('button');
+    yes.type = 'button';
+    yes.className = 'btn btn-danger btn-sm';
+    yes.textContent = '모두 지우기';
+    yes.addEventListener('click', doResetOrders);
+    var no = document.createElement('button');
+    no.type = 'button';
+    no.className = 'btn btn-fill btn-sm';
+    no.textContent = '취소';
+    no.addEventListener('click', function () {
+      pendingReset = false;
+      renderResetArea();
+    });
+    actions.appendChild(yes);
+    actions.appendChild(no);
+    box.appendChild(actions);
+    area.appendChild(box);
+  }
+
+  function renderManagePanel() {
+    var open = orderStatus === 'open';
+    var sw = $('status-switch');
+    sw.setAttribute('aria-checked', open ? 'true' : 'false');
+    $('manage-status-desc').textContent = open ? '지금 주문을 받고 있어요' : '주문 접수가 마감되어 있어요';
+    $('manage-full-note').hidden = !isFull();
+
+    $('menu-count').textContent = menus.length + ' / ' + MAX_MENUS + '개';
+    $('menu-list-count').textContent = menus.length + '개';
+
+    renderNewTempChips();
+    renderMenuList();
+    renderResetArea();
+    syncApiInput();
+    updateApiStatusUI();
+  }
+
+  /* ---------- google sheets setting ui / pwa ---------- */
+
+  function setApiError(message) {
+    var el = $('api-error');
+    if (!el) return;
+    if (message) {
+      el.textContent = message;
+      el.hidden = false;
+    } else {
+      el.textContent = '';
+      el.hidden = true;
+    }
+  }
+
+  function syncApiInput() {
+    var input = $('api-url-input');
+    if (!input) return;
+    if (document.activeElement === input) return;
+    var fallback = isValidApiUrl(DEFAULT_API_URL) ? DEFAULT_API_URL.trim() : '';
+    input.value = storedApiUrl() || getQueryApiUrl() || fallback;
+  }
+
+  function updateApiStatusUI() {
+    var badge = $('api-mode-badge');
+    var text = $('api-status-text');
+    var clearBtn = $('api-clear-btn');
+    var banner = $('sync-banner');
+    var retryBtn = $('sync-retry-btn');
+    var hasStored = !!storedApiUrl();
+    var query = getQueryApiUrl();
+
+    if (clearBtn) clearBtn.hidden = !hasStored;
+    if (badge) badge.textContent = remoteMode ? (remoteError ? '연결 오류' : (remoteLoaded ? '구글 시트 연결됨' : '연결 중')) : '로컬 모드';
+    if (text) {
+      if (remoteMode) {
+        if (remoteError) text.textContent = '구글 시트에 연결하지 못했어요: ' + remoteError;
+        else if (!remoteLoaded) text.textContent = '구글 시트에서 주문과 메뉴를 불러오는 중이에요…';
+        else text.textContent = '지금은 구글 시트에 저장돼요. 주문과 메뉴가 모든 사람에게 함께 보여요.' + (query ? ' (링크에 포함된 주소가 우선 적용 중이에요.)' : '');
+      } else {
+        text.textContent = '지금은 이 기기의 브라우저에만 주문이 저장돼요. 여러 사람이 함께 쓰려면 구글 시트 웹앱 URL을 넣어 주세요.';
+      }
+    }
+    if (banner) {
+      if (!remoteMode) {
+        banner.hidden = true;
+      } else if (remoteError) {
+        banner.hidden = false;
+        banner.className = 'sync-banner card is-error';
+        $('sync-title').textContent = '구글 시트에 연결하지 못했어요';
+        $('sync-desc').textContent = remoteError + ' 잠시 후 다시 시도해 주세요.';
+        if (retryBtn) retryBtn.hidden = false;
+      } else if (!remoteLoaded) {
+        banner.hidden = false;
+        banner.className = 'sync-banner card';
+        $('sync-title').textContent = '구글 시트에서 불러오는 중…';
+        $('sync-desc').textContent = '잠시만 기다려 주세요.';
+        if (retryBtn) retryBtn.hidden = true;
+      } else {
+        banner.hidden = true;
+      }
+    }
+  }
+
+  function setupKakaoBanner() {
+    var banner = $('kakao-banner');
+    if (!banner) return;
+    var ua = navigator.userAgent || '';
+    var isKakao = /KAKAOTALK/i.test(ua);
+    var closed = false;
+    try { closed = window.sessionStorage.getItem(KAKAO_BANNER_KEY) === '1'; } catch (e) { closed = false; }
+    if (isKakao && !closed) banner.hidden = false;
+    var closeBtn = $('kakao-close-btn');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () {
+        banner.hidden = true;
+        try { window.sessionStorage.setItem(KAKAO_BANNER_KEY, '1'); } catch (e) {}
+      });
+    }
+  }
+
+  function setupInstallPrompt() {
+    var deferred = null;
+    var row = $('install-row');
+    var btn = $('install-btn');
+    var standalone = false;
+    try {
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) standalone = true;
+    } catch (e) {}
+    if (window.navigator.standalone === true) standalone = true;
+    if (standalone) return;
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferred = e;
+      if (row) row.hidden = false;
+    });
+    window.addEventListener('appinstalled', function () {
+      deferred = null;
+      if (row) row.hidden = true;
+      showToast('홈 화면에 앱으로 설치했어요');
+    });
+    if (btn) {
+      btn.addEventListener('click', function () {
+        if (!deferred) return;
+        var promptEvent = deferred;
+        deferred = null;
+        if (row) row.hidden = true;
+        try {
+          promptEvent.prompt();
+          if (promptEvent.userChoice && promptEvent.userChoice.then) {
+            promptEvent.userChoice.then(function () {}, function () {});
+          }
+        } catch (e) {}
+      });
+    }
+  }
+
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+
+  /* ---------- render all ---------- */
+
+  function renderAll() {
+    renderOrderPanel();
+    renderSummaryPanel();
+    renderManagePanel();
+  }
+
+  /* ---------- wiring ---------- */
+
+  for (var t = 0; t < tabButtons.length; t++) {
+    (function (btn) {
+      btn.addEventListener('click', function () {
+        switchTab(btn.getAttribute('data-tab'));
+      });
+      btn.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        var idx = Array.prototype.indexOf.call(tabButtons, btn);
+        var nextIdx = e.key === 'ArrowRight'
+          ? (idx + 1) % tabButtons.length
+          : (idx - 1 + tabButtons.length) % tabButtons.length;
+        var nextBtn = tabButtons[nextIdx];
+        switchTab(nextBtn.getAttribute('data-tab'));
+        nextBtn.focus();
+      });
+    })(tabButtons[t]);
+  }
+
+  $('temp-hot').addEventListener('click', function () { selectTemp('HOT'); });
+  $('temp-ice').addEventListener('click', function () { selectTemp('ICE'); });
+  $('submit-btn').addEventListener('click', handleSubmit);
+
+  $('name-input').addEventListener('input', function () {
+    hideOrderError();
+    sessionSet(LAST_NAME_KEY, cleanText(this.value, 20));
+  });
+  $('note-input').addEventListener('input', function () {
+    hideOrderError();
+  });
+  $('name-input').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSubmit();
+    }
+  });
+  $('note-input').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSubmit();
+    }
+  });
+
+  $('order-again-btn').addEventListener('click', function () {
+    submittedOrder = null;
+    formState = { temp: null, menuId: null };
+    hideOrderError();
+    renderOrderPanel();
+    var formCard = $('order-form-card');
+    if (formCard && !formCard.hidden && formCard.scrollIntoView) {
+      try { formCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { formCard.scrollIntoView(); }
+    }
+  });
+  $('go-status-btn').addEventListener('click', function () { switchTab('status'); });
+
+  $('copy-btn').addEventListener('click', handleCopy);
+  $('search-input').addEventListener('input', function () {
+    searchQuery = this.value || '';
+    renderSummaryPanel();
+  });
+
+  $('status-switch').addEventListener('click', function () {
+    if (statusBusy) return;
+    var next = orderStatus === 'open' ? 'closed' : 'open';
+    if (!remoteMode) {
+      refreshData();
+      if (!safeSet(STATUS_KEY, next)) {
+        renderAll();
+        return;
+      }
+      orderStatus = next;
+      pendingReset = false;
+      clearResetNote();
+      renderAll();
+      return;
+    }
+    statusBusy = true;
+    pendingReset = false;
+    clearResetNote();
+    remoteTask(function () {
+      return postAction({ action: 'setStatus', status: next }).then(function () {
+        return fetchStateOnce(false);
+      });
+    }).then(function () {}, function (err) {
+      showToast('접수 상태를 바꾸지 못했어요. ' + friendlyError(err), true);
+      return reloadRemote();
+    }).then(function () {
+      statusBusy = false;
+    });
+  });
+
+  $('add-menu-btn').addEventListener('click', handleAddMenu);
+  $('new-menu-name').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleAddMenu();
+    }
+  });
+
+  var newTempChips = document.querySelectorAll('#new-temp-chips .chip');
+  for (var c = 0; c < newTempChips.length; c++) {
+    (function (chip) {
+      chip.addEventListener('click', function () {
+        newMenuTemp = chip.getAttribute('data-new-temp') || 'both';
+        hideAddMenuError();
+        renderNewTempChips();
+      });
+    })(newTempChips[c]);
+  }
+
+  window.addEventListener('storage', function (e) {
+    if (remoteMode) return;
+    if (e && typeof e.key === 'string') {
+      var relevant = e.key === MENUS_KEY || e.key === STATUS_KEY || e.key.indexOf(ORDER_PREFIX) === 0;
+      if (!relevant) return;
+    }
+    refreshData();
+    renderAll();
+  });
+
+  /* ---------- google sheets url setting wiring ---------- */
+
+  $('api-save-btn').addEventListener('click', function () {
+    setApiError('');
+    var input = $('api-url-input');
+    var raw = cleanText(input.value, 500);
+    if (!raw) {
+      setApiError('구글 시트 웹앱 URL을 입력해주세요.');
+      input.focus();
+      return;
+    }
+    if (!isValidApiUrl(raw)) {
+      setApiError('http:// 또는 https://로 시작하는 주소를 넣어주세요.');
+      input.focus();
+      return;
+    }
+    safeSet(API_URL_KEY, raw);
+    initApiConfig();
+    remoteLoaded = false;
+    remoteError = '';
+    remoteSignature = '';
+    remoteState = { menus: [], status: 'open', orders: [] };
+    refreshData();
+    renderAll();
+    startAutoRefresh();
+    reloadRemote().then(function () {
+      if (remoteMode && !remoteError) showToast('구글 시트에 연결했어요');
+    });
+  });
+
+  $('api-clear-btn').addEventListener('click', function () {
+    setApiError('');
+    safeRemove(API_URL_KEY);
+    initApiConfig();
+    remoteLoaded = false;
+    remoteError = '';
+    remoteSignature = '';
+    remoteState = { menus: [], status: 'open', orders: [] };
+    stopAutoRefresh();
+    refreshData();
+    renderAll();
+    if (remoteMode) {
+      startAutoRefresh();
+      reloadRemote();
+      showToast('저장된 주소를 지웠어요. 링크에 포함된 주소가 계속 쓰여요.');
+    } else {
+      showToast('이 기기에만 저장하는 로컬 모드로 바꿨어요');
+    }
+  });
+
+  $('api-url-input').addEventListener('input', function () {
+    setApiError('');
+  });
+  $('api-url-input').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      $('api-save-btn').click();
+    }
+  });
+
+  $('sync-retry-btn').addEventListener('click', function () {
+    reloadRemote();
+  });
+
+  /* ---------- init ---------- */
+
+  function init() {
+    var lastName = cleanText(sessionGet(LAST_NAME_KEY), 20);
+    if (lastName) $('name-input').value = lastName;
+
+    initApiConfig();
+    refreshData();
+    updateTabs();
+    renderAll();
+    setupKakaoBanner();
+    setupInstallPrompt();
+    registerServiceWorker();
+
+    if (remoteMode) {
+      startAutoRefresh();
+      reloadRemote();
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && canAutoRefresh()) {
+          remoteTask(function () { return fetchStateOnce(true); });
+        }
+      });
+    }
+    try { window.__coffeeOrderPwa = '1.0.0'; } catch (e) {}
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
