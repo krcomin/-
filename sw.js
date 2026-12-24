@@ -2,7 +2,7 @@
  * 정적 파일(index.html, manifest, icons)을 캐시해 오프라인에서도 앱이 열리게 합니다.
  * 화면(HTML)은 네트워크 우선(cache: 'no-store')이라 새 버전이 배포되면 다음 접속 때 바로 반영됩니다.
  */
-var CACHE_NAME = 'coffee-order-pwa-v4';
+var CACHE_NAME = 'coffee-order-pwa-v5';
 var PRECACHE = [
   './',
   './index.html',
